@@ -2,7 +2,7 @@ package com.battlebucks.battlebucks.leaderboardengine.engine
 
 import com.battlebucks.battlebucks.gameengine.generator.ScoreGenerator
 import com.battlebucks.battlebucks.gameengine.model.Player
-import com.battlebucks.battlebucks.leaderboardengine.model.LeaderboardPlayer
+import com.battlebucks.battlebucks.leaderboardengine.model.LeaderboardUiState
 import com.battlebucks.battlebucks.leaderboardengine.ranking.RankingCalculator
 
 import kotlinx.coroutines.*
@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.collectLatest
 
 class LeaderboardEngineImpl(
 
-    private val players: List<Player>,
+    players: List<Player>,
     private val generator: ScoreGenerator,
     private val rankingCalculator: RankingCalculator
 
@@ -29,9 +29,9 @@ class LeaderboardEngineImpl(
             .toMutableMap()
 
     private val _leaderboard =
-        MutableStateFlow<List<LeaderboardPlayer>>(emptyList())
+        MutableStateFlow(LeaderboardUiState())
 
-    override val leaderboard: StateFlow<List<LeaderboardPlayer>>
+    override val leaderboard: StateFlow<LeaderboardUiState>
             = _leaderboard
 
     private var job: Job? = null
@@ -51,8 +51,14 @@ class LeaderboardEngineImpl(
                     player.copy(score = it.newScore)
 
                 _leaderboard.value =
-                    rankingCalculator.calculate(
-                        mutablePlayers.values
+                    LeaderboardUiState(
+
+                        players = rankingCalculator.calculate(
+                            mutablePlayers.values
+                        ),
+
+                        lastUpdatedPlayerId = it.playerId
+
                     )
             }
         }
